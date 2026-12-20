@@ -1,41 +1,57 @@
-import mongoose from "mongoose"
-const notificationSchema=new mongoose.Schema({
-    sender:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        required:true   
-    },
-     receiver:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        required:true   
-    },
-    type:{
-        type:String,
-        enum:["like","comment","follow"],
-        required:true
-    },
-    message:{
-        type:String, 
-        required:true
-    },
-    post:{
-           type:mongoose.Schema.Types.ObjectId,
-           ref:"Post",  
-    },
-    loop:{
-       type:mongoose.Schema.Types.ObjectId,
-        ref:"Loop",  
-    },
+import mongoose from "mongoose";
 
-isRead:{
-    type:Boolean,
-    default:false
-}
+const notificationSchema = new mongoose.Schema({
 
-},{timestamps:true})
+   sender:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"User",
+      required:true
+   },
 
+   receiver:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"User",
+      required:true
+   },
 
-const Notification=mongoose.model("Notification",notificationSchema)
+   type:{
+      type:String,
+      enum:["like" , "comment" , "follow"],
+      required:true 
+   },
 
-export default Notification
+   message:{
+    type : String , 
+    required : true 
+   },
+
+   post:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Post"
+   },
+
+   loop:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Loop"
+   },
+
+   story:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Story"
+   },
+
+   comment:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Comment"
+   },
+
+   isRead:{
+      type:Boolean,
+      default:false
+   }
+
+} , {timestamps:true});
+
+const Notification = mongoose.model("Notification" , notificationSchema);
+
+export default Notification;

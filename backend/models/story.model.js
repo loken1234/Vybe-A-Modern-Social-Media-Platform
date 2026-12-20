@@ -1,34 +1,34 @@
 import mongoose from "mongoose";
 
-const storySchema=new mongoose.Schema({
-    author: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: true
-        },
-    mediaType:{
-        type:String,
-        enum:["image","video"],
-        required:true
-    },
-    media:{
-        type:String,
-        required:true
-    },
-    viewers:[
-        {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: true
-        }
-    ]
-    ,
-    createdAt:{
-        type:Date,
-        default:Date.now(),
-        expires:86400
-    }
+const storySchema = new mongoose.Schema({
+   author:{type: mongoose.Schema.Types.ObjectId, ref: "User",
+   required: true,   
+   },
+   mediaType:{
+    type:String,
+    enum:["video","image"],
+    required:true
+   },
+   media:{
+    type:String,
+    required:true
+   },
+   viewers:[{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required:true
+   }],
+   createdAt:{
+    type:Date,
+    default:Date.now,
+    expires:86400,
+   },
+   updatedAt:{
+    type:Date,
+    default:Date.now
+   }
+
 },{timestamps:true})
 
-const Story=mongoose.model("Story",storySchema)
+const Story = mongoose.model("Story", storySchema);
 export default Story

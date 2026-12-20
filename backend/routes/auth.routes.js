@@ -1,12 +1,14 @@
-import express from "express"
-import { resetPassword, sendOtp, signIn, signOut, signUp, verifyOtp } from "../controllers/auth.controllers.js"
+import express from "express";
+import { signUp , signIn , signOut, sendOtp, verifyOtp, resetPassword } from "../controllers/auth.controller.js";
 
-const authRouter=express.Router()
+const authrouter = express.Router();  
 
-authRouter.post("/signup",signUp)
-authRouter.post("/signin",signIn)
-authRouter.post("/sendOtp",sendOtp)
-authRouter.post("/verifyOtp",verifyOtp)
-authRouter.post("/resetPassword",resetPassword)
-authRouter.get("/signout",signOut)
-export default authRouter
+authrouter.post("/signup",signUp);
+authrouter.post("/signin",signIn);
+authrouter.post("/sendotp",sendOtp);
+authrouter.post("/verifyotp",verifyOtp);
+authrouter.post("/resetpassword",resetPassword);
+authrouter.get("/signout",signOut);
+
+export default authrouter;
+
