@@ -70,12 +70,7 @@ const seed = async () => {
 
     const existing = await User.findOne({ userName: "aarav.lens" });
     if (existing) {
-      const hasAaravConv = await Conversation.exists({ participants: existing._id });
-      if (!hasAaravConv) {
-        await seedConversations();
-      } else {
-        console.log("Seed data already exists. Skipping duplicate creation.");
-      }
+      await seedConversationsForAllUsers();
       await mongoose.disconnect();
       return;
     }
@@ -261,7 +256,7 @@ const seed = async () => {
       await User.findByIdAndUpdate(loop.author, { $push: { loops: loop._id } });
     }
 
-    await seedConversations();
+    await seedConversationsForAllUsers();
 
     console.log(
       `Seeded ${users.length} users, ${createdPosts.length} posts, ${createdStories.length} stories, and ${createdLoops.length} loops.`
@@ -273,57 +268,63 @@ const seed = async () => {
   }
 };
 
-const seedConversations = async () => {
-  const [aarav, maya, zoya, rohan] = await Promise.all([
-    User.findOne({ userName: "aarav.lens" }),
-    User.findOne({ userName: "maya.creates" }),
-    User.findOne({ userName: "zoya.travels" }),
-    User.findOne({ userName: "rohan.beats" }),
-  ]);
+const SAMPLE_EXCHANGES = [
+  [
+    "Hey! Loved your latest post on Vybe.",
+    "Thanks so much! Really appreciate you checking it out.",
+  ],
+  [
+    "Are we still on for the weekend shoot?",
+    "Yes! Sending over the location details shortly.",
+  ],
+  [
+    "That edit turned out super clean!",
+    "Glad you liked it — tried a new color grade this time.",
+  ],
+];
 
-  if (!aarav || !maya || !zoya || !rohan) return;
+const seedConversationsForAllUsers = async () => {
+  const allUsers = await User.find({});
+  const partners = allUsers.filter((u) =>
+    ["aarav.lens", "maya.creates", "zoya.travels", "rohan.beats", "kabir.dev"].includes(u.userName)
+  );
+  const pool = partners.length >= 2 ? partners : allUsers;
 
-  const threads = [
-    {
-      participants: [aarav._id, maya._id],
-      items: [
-        { sender: maya._id, receiver: aarav._id, message: "Hey Aarav! Loved your midnight street shot." },
-        { sender: aarav._id, receiver: maya._id, message: "Thanks Maya! How is the new design system coming along?" },
-        { sender: maya._id, receiver: aarav._id, message: "Almost done — shipping the final components tonight!" },
-      ],
-    },
-    {
-      participants: [aarav._id, zoya._id],
-      items: [
-        { sender: zoya._id, receiver: aarav._id, message: "Are you bringing the 35mm to the valley trip?" },
-        {
-          sender: aarav._id,
-          receiver: zoya._id,
-          message: "100%! Packed two rolls of film already.",
-          image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80",
-        },
-      ],
-    },
-    {
-      participants: [aarav._id, rohan._id],
-      items: [
-        { sender: rohan._id, receiver: aarav._id, message: "Sent you the rough mix for your next reel!" },
-        { sender: aarav._id, receiver: rohan._id, message: "Listening right now, the synth groove is fire." },
-      ],
-    },
-  ];
-
+  let convCount = 0;
   let msgCount = 0;
-  for (const thread of threads) {
-    const createdMsgs = await Message.insertMany(thread.items);
-    msgCount += createdMsgs.length;
-    await Conversation.create({
-      participants: thread.participants,
-      messages: createdMsgs.map((m) => m._id),
-    });
+
+  for (const user of allUsers) {
+    const existingConvs = await Conversation.countDocuments({ participants: user._id });
+    if (existingConvs >= 2) continue;
+
+    let needed = 2 - existingConvs;
+    for (const partner of pool) {
+      if (needed <= 0) break;
+      if (partner._id.equals(user._id)) continue;
+
+      const alreadyExists = await Conversation.exists({
+        participants: { $all: [user._id, partner._id] },
+      });
+      if (alreadyExists) continue;
+
+      const [line1, line2] = SAMPLE_EXCHANGES[(convCount + needed) % SAMPLE_EXCHANGES.length];
+      const createdMsgs = await Message.insertMany([
+        { sender: partner._id, receiver: user._id, message: line1 },
+        { sender: user._id, receiver: partner._id, message: line2 },
+      ]);
+
+      await Conversation.create({
+        participants: [user._id, partner._id],
+        messages: createdMsgs.map((m) => m._id),
+      });
+
+      convCount += 1;
+      msgCount += createdMsgs.length;
+      needed -= 1;
+    }
   }
 
-  console.log(`Seeded ${threads.length} conversations and ${msgCount} messages.`);
+  console.log(`Seeded ${convCount} new conversations and ${msgCount} messages across all users.`);
 };
 
 seed();
