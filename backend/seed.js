@@ -1,0 +1,267 @@
+import dotenv from "dotenv";
+import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
+import connectDb from "./config/db.js";
+import User from "./models/user.model.js";
+import Post from "./models/post.model.js";
+import Story from "./models/story.model.js";
+import Loop from "./models/loop.model.js";
+
+dotenv.config();
+
+const SEED_USERS = [
+  {
+    name: "Aarav Mehta",
+    userName: "aarav.lens",
+    email: "aarav.lens@vybe.demo",
+    gender: "male",
+    profession: "Street Photographer",
+    bio: "Chasing golden hour & city reflections. Shot on 35mm.",
+    profileImage:
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+  },
+  {
+    name: "Maya Kapoor",
+    userName: "maya.creates",
+    email: "maya.creates@vybe.demo",
+    gender: "female",
+    profession: "UI/UX Designer",
+    bio: "Designing calm interfaces, coffee rituals & minimal spaces.",
+    profileImage:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+  },
+  {
+    name: "Kabir Verma",
+    userName: "kabir.dev",
+    email: "kabir.dev@vybe.demo",
+    gender: "male",
+    profession: "Full-Stack Engineer",
+    bio: "Building fast web apps, late-night setups & open source.",
+    profileImage:
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
+  },
+  {
+    name: "Zoya Khan",
+    userName: "zoya.travels",
+    email: "zoya.travels@vybe.demo",
+    gender: "female",
+    profession: "Travel Filmmaker",
+    bio: "Mountains, coastal roads & stories from 18 countries.",
+    profileImage:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+  },
+  {
+    name: "Rohan Das",
+    userName: "rohan.beats",
+    email: "rohan.beats@vybe.demo",
+    gender: "male",
+    profession: "Music Producer",
+    bio: "Lo-fi synths, vinyl crates & midnight studio sessions.",
+    profileImage:
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80",
+  },
+];
+
+const seed = async () => {
+  try {
+    await connectDb();
+
+    const existing = await User.findOne({ userName: "aarav.lens" });
+    if (existing) {
+      console.log("Seed data already exists. Skipping duplicate creation.");
+      await mongoose.disconnect();
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash("password123", 10);
+
+    const users = await User.insertMany(
+      SEED_USERS.map((u) => ({ ...u, password: hashedPassword }))
+    );
+
+    const [aarav, maya, kabir, zoya, rohan] = users;
+
+    // Mutual follows so feeds, suggestions, and profiles look connected
+    const followPairs = [
+      [aarav, [maya._id, zoya._id, kabir._id]],
+      [maya, [aarav._id, zoya._id, rohan._id]],
+      [kabir, [aarav._id, maya._id, rohan._id]],
+      [zoya, [aarav._id, maya._id, kabir._id]],
+      [rohan, [maya._id, zoya._id, kabir._id]],
+    ];
+
+    for (const [user, followingIds] of followPairs) {
+      user.following = followingIds;
+      await user.save();
+    }
+
+    for (const user of users) {
+      const followerIds = users
+        .filter((other) => other.following.some((id) => id.equals(user._id)))
+        .map((other) => other._id);
+      user.followers = followerIds;
+      await user.save();
+    }
+
+    // Posts
+    const postsData = [
+      {
+        author: aarav._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80",
+        caption: "Neon rain after midnight — downtown always hits different.",
+        likes: [maya._id, kabir._id, zoya._id],
+        comments: [
+          { author: maya._id, message: "The reflections on the street are unreal!" },
+          { author: zoya._id, message: "Pure cinema 🔥" },
+        ],
+      },
+      {
+        author: maya._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80",
+        caption: "Clean desk, warm coffee, and shipping the new design system today.",
+        likes: [aarav._id, kabir._id, rohan._id],
+        comments: [
+          { author: kabir._id, message: "Minimal setup goals!" },
+        ],
+      },
+      {
+        author: zoya._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1000&q=80",
+        caption: "First light over the valley. Worth every 4 AM alarm.",
+        likes: [aarav._id, maya._id, kabir._id, rohan._id],
+        comments: [
+          { author: aarav._id, message: "That light is perfection." },
+          { author: rohan._id, message: "Need to score a track to this view." },
+        ],
+      },
+      {
+        author: kabir._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80",
+        caption: "Late-night refactor finally turning all tests green.",
+        likes: [maya._id, rohan._id],
+        comments: [
+          { author: maya._id, message: "Best feeling ever!" },
+        ],
+      },
+      {
+        author: rohan._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1000&q=80",
+        caption: "New lo-fi EP mastered and ready for Friday drop.",
+        likes: [aarav._id, zoya._id, maya._id],
+        comments: [
+          { author: zoya._id, message: "Can't wait to use this in my next vlog!" },
+        ],
+      },
+      {
+        author: aarav._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1000&q=80",
+        caption: "Skyline geometry from the 42nd floor.",
+        likes: [zoya._id, kabir._id],
+        comments: [],
+      },
+    ];
+
+    const createdPosts = await Post.insertMany(postsData);
+    for (const post of createdPosts) {
+      await User.findByIdAndUpdate(post.author, { $push: { posts: post._id } });
+    }
+
+    // Stories (24h TTL)
+    const storiesData = [
+      {
+        author: aarav._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=800&q=80",
+        viewers: [maya._id],
+      },
+      {
+        author: maya._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80",
+        viewers: [aarav._id, kabir._id],
+      },
+      {
+        author: zoya._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=800&q=80",
+        viewers: [aarav._id, rohan._id],
+      },
+      {
+        author: rohan._id,
+        mediaType: "image",
+        media:
+          "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?auto=format&fit=crop&w=800&q=80",
+        viewers: [maya._id],
+      },
+    ];
+
+    const createdStories = await Story.insertMany(storiesData);
+    for (const story of createdStories) {
+      await User.findByIdAndUpdate(story.author, { story: story._id });
+    }
+
+    // Loops (Reels / short videos)
+    const loopsData = [
+      {
+        author: zoya._id,
+        media:
+          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        caption: "Weekend escape into the hills — quick 15s cut.",
+        likes: [aarav._id, maya._id, rohan._id],
+        comments: [
+          { author: aarav._id, message: "Color grading on this is super clean!" },
+        ],
+      },
+      {
+        author: aarav._id,
+        media:
+          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        caption: "Golden hour motion test on the new gimbal.",
+        likes: [zoya._id, kabir._id],
+        comments: [
+          { author: kabir._id, message: "Smooth!" },
+        ],
+      },
+      {
+        author: rohan._id,
+        media:
+          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        caption: "Behind the scenes from the live synth jam.",
+        likes: [maya._id, zoya._id, kabir._id],
+        comments: [
+          { author: maya._id, message: "Vibes are immaculate ✨" },
+        ],
+      },
+    ];
+
+    const createdLoops = await Loop.insertMany(loopsData);
+    for (const loop of createdLoops) {
+      await User.findByIdAndUpdate(loop.author, { $push: { loops: loop._id } });
+    }
+
+    console.log(
+      `Seeded ${users.length} users, ${createdPosts.length} posts, ${createdStories.length} stories, and ${createdLoops.length} loops.`
+    );
+    await mongoose.disconnect();
+  } catch (error) {
+    console.error("Seed error:", error);
+    process.exit(1);
+  }
+};
+
+seed();
