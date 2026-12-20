@@ -71,6 +71,7 @@ const seed = async () => {
     const existing = await User.findOne({ userName: "aarav.lens" });
     if (existing) {
       await ensureAllUsersPopulated();
+      await seedVideoPosts();
       await seedConversationsForAllUsers();
       await mongoose.disconnect();
       return;
@@ -258,6 +259,7 @@ const seed = async () => {
     }
 
     await ensureAllUsersPopulated();
+    await seedVideoPosts();
     await seedConversationsForAllUsers();
 
     console.log(
@@ -387,6 +389,59 @@ const ensureAllUsersPopulated = async () => {
   console.log(
     `Populated all users: +${updatedFollows} follow links, +${addedPosts} posts, +${addedStories} stories, +${addedLoops} loops.`
   );
+};
+
+const seedVideoPosts = async () => {
+  const [aarav, zoya, rohan, maya] = await Promise.all([
+    User.findOne({ userName: "aarav.lens" }),
+    User.findOne({ userName: "zoya.travels" }),
+    User.findOne({ userName: "rohan.beats" }),
+    User.findOne({ userName: "maya.creates" }),
+  ]);
+
+  if (!aarav || !zoya || !rohan || !maya) return;
+
+  const existingVideo = await Post.exists({
+    author: { $in: [aarav._id, zoya._id, rohan._id] },
+    mediaType: "video",
+  });
+  if (existingVideo) return;
+
+  const videoPosts = [
+    {
+      author: zoya._id,
+      mediaType: "video",
+      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      caption: "Sunrise drone flight over the coast — full travel film dropping soon!",
+      likes: [aarav._id, maya._id, rohan._id],
+      comments: [
+        { author: aarav._id, message: "Those aerial shots are insane!" },
+        { author: maya._id, message: "Feels like a movie!" },
+      ],
+    },
+    {
+      author: rohan._id,
+      mediaType: "video",
+      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      caption: "Late-night studio session — testing new analog synth layers.",
+      likes: [aarav._id, zoya._id],
+      comments: [{ author: zoya._id, message: "Need this track on repeat!" }],
+    },
+    {
+      author: aarav._id,
+      mediaType: "video",
+      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      caption: "Handheld city motion test at dusk.",
+      likes: [maya._id, rohan._id],
+      comments: [{ author: maya._id, message: "Super smooth tracking!" }],
+    },
+  ];
+
+  const created = await Post.insertMany(videoPosts);
+  for (const post of created) {
+    await User.findByIdAndUpdate(post.author, { $push: { posts: post._id } });
+  }
+  console.log(`Seeded ${created.length} video posts.`);
 };
 
 const SAMPLE_EXCHANGES = [
