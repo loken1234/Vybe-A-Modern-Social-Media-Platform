@@ -14,48 +14,48 @@ dotenv.config();
 const SEED_USERS = [
   {
     name: "Aarav Mehta",
-    userName: "aarav.lens",
-    email: "aarav.lens@vybe.demo",
+    userName: "aarav_mehta",
+    email: "aarav.mehta@vybe.demo",
     gender: "male",
-    profession: "Street Photographer",
+    profession: "Photographer",
     bio: "Chasing golden hour & city reflections. Shot on 35mm.",
     profileImage:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
   },
   {
-    name: "Maya Kapoor",
-    userName: "maya.creates",
-    email: "maya.creates@vybe.demo",
+    name: "Ananya Sharma",
+    userName: "ananya_sharma",
+    email: "ananya.sharma@vybe.demo",
     gender: "female",
-    profession: "UI/UX Designer",
+    profession: "Product Designer",
     bio: "Designing calm interfaces, coffee rituals & minimal spaces.",
     profileImage:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
   },
   {
     name: "Kabir Verma",
-    userName: "kabir.dev",
-    email: "kabir.dev@vybe.demo",
+    userName: "kabir_verma",
+    email: "kabir.verma@vybe.demo",
     gender: "male",
-    profession: "Full-Stack Engineer",
+    profession: "Software Engineer",
     bio: "Building fast web apps, late-night setups & open source.",
     profileImage:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
   },
   {
     name: "Zoya Khan",
-    userName: "zoya.travels",
-    email: "zoya.travels@vybe.demo",
+    userName: "zoya_khan",
+    email: "zoya.khan@vybe.demo",
     gender: "female",
-    profession: "Travel Filmmaker",
+    profession: "Filmmaker",
     bio: "Mountains, coastal roads & stories from 18 countries.",
     profileImage:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
   },
   {
-    name: "Rohan Das",
-    userName: "rohan.beats",
-    email: "rohan.beats@vybe.demo",
+    name: "Rohan Nair",
+    userName: "rohan_nair",
+    email: "rohan.nair@vybe.demo",
     gender: "male",
     profession: "Music Producer",
     bio: "Lo-fi synths, vinyl crates & midnight studio sessions.",
@@ -68,7 +68,19 @@ const seed = async () => {
   try {
     await connectDb();
 
-    const existing = await User.findOne({ userName: "aarav.lens" });
+    // Rename any older handle-style seeded usernames in-place
+    const renameMap = [
+      ["aarav.lens", { userName: "aarav_mehta", name: "Aarav Mehta" }],
+      ["maya.creates", { userName: "ananya_sharma", name: "Ananya Sharma" }],
+      ["kabir.dev", { userName: "kabir_verma", name: "Kabir Verma" }],
+      ["zoya.travels", { userName: "zoya_khan", name: "Zoya Khan" }],
+      ["rohan.beats", { userName: "rohan_nair", name: "Rohan Nair" }],
+    ];
+    for (const [oldUserName, update] of renameMap) {
+      await User.updateOne({ userName: oldUserName }, { $set: update });
+    }
+
+    const existing = await User.findOne({ userName: "aarav_mehta" });
     if (existing) {
       await ensureAllUsersPopulated();
       await seedVideoPosts();
@@ -413,10 +425,10 @@ const seedVideoPosts = async () => {
   }
 
   const [aarav, zoya, rohan, maya] = await Promise.all([
-    User.findOne({ userName: "aarav.lens" }),
-    User.findOne({ userName: "zoya.travels" }),
-    User.findOne({ userName: "rohan.beats" }),
-    User.findOne({ userName: "maya.creates" }),
+    User.findOne({ userName: "aarav_mehta" }),
+    User.findOne({ userName: "zoya_khan" }),
+    User.findOne({ userName: "rohan_nair" }),
+    User.findOne({ userName: "ananya_sharma" }),
   ]);
 
   if (!aarav || !zoya || !rohan || !maya) return;
@@ -482,7 +494,7 @@ const SAMPLE_EXCHANGES = [
 const seedConversationsForAllUsers = async () => {
   const allUsers = await User.find({});
   const partners = allUsers.filter((u) =>
-    ["aarav.lens", "maya.creates", "zoya.travels", "rohan.beats", "kabir.dev"].includes(u.userName)
+    ["aarav_mehta", "ananya_sharma", "zoya_khan", "rohan_nair", "kabir_verma"].includes(u.userName)
   );
   const pool = partners.length >= 2 ? partners : allUsers;
 
