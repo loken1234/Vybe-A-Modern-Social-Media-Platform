@@ -70,8 +70,8 @@ const seed = async () => {
 
     const existing = await User.findOne({ userName: "aarav.lens" });
     if (existing) {
-      const existingConvs = await Conversation.countDocuments();
-      if (existingConvs === 0) {
+      const hasAaravConv = await Conversation.exists({ participants: existing._id });
+      if (!hasAaravConv) {
         await seedConversations();
       } else {
         console.log("Seed data already exists. Skipping duplicate creation.");
