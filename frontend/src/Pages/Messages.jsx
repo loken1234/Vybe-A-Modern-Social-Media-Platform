@@ -1,7 +1,7 @@
 import React from 'react'
 import { MdOutlineKeyboardBackspace } from 'react-icons/md'
 import { useNavigate } from 'react-router-dom'
-import OnlineUser from '../components/onlineUser';
+import OnlineUser from '../components/OnlineUser';
 import { useDispatch, useSelector } from 'react-redux';
 import { setSelectedUser } from '../redux/messageSlice';
 import dp from "../../public/dpimage.webp";
