@@ -70,6 +70,7 @@ const seed = async () => {
 
     const existing = await User.findOne({ userName: "aarav.lens" });
     if (existing) {
+      await ensureAllUsersPopulated();
       await seedConversationsForAllUsers();
       await mongoose.disconnect();
       return;
@@ -256,6 +257,7 @@ const seed = async () => {
       await User.findByIdAndUpdate(loop.author, { $push: { loops: loop._id } });
     }
 
+    await ensureAllUsersPopulated();
     await seedConversationsForAllUsers();
 
     console.log(
@@ -266,6 +268,125 @@ const seed = async () => {
     console.error("Seed error:", error);
     process.exit(1);
   }
+};
+
+const FALLBACK_POSTS = [
+  {
+    media: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1000&q=80",
+    caption: "Weekend road trip views — nothing beats open skies.",
+  },
+  {
+    media: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1000&q=80",
+    caption: "Deep focus mode with coffee and code.",
+  },
+  {
+    media: "https://images.unsplash.com/photo-1526779259212-939e64788e3c?auto=format&fit=crop&w=1000&q=80",
+    caption: "Golden hour calm before the city wakes up.",
+  },
+];
+
+const FALLBACK_STORIES = [
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80",
+];
+
+const FALLBACK_LOOPS = [
+  {
+    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    caption: "Quick highlight reel from this week.",
+  },
+  {
+    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    caption: "Testing smooth motion shots on the move.",
+  },
+  {
+    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    caption: "Good energy and weekend vibes.",
+  },
+];
+
+const ensureAllUsersPopulated = async () => {
+  const allUsers = await User.find({});
+  let updatedFollows = 0;
+  let addedPosts = 0;
+  let addedStories = 0;
+  let addedLoops = 0;
+
+  for (let i = 0; i < allUsers.length; i++) {
+    const user = allUsers[i];
+    const others = allUsers.filter((u) => !u._id.equals(user._id));
+    if (others.length === 0) continue;
+
+    // Ensure mutual followers & following (at least 3 each)
+    const targetFollows = others.slice(0, Math.min(3, others.length));
+    for (const target of targetFollows) {
+      if (!user.following.some((id) => id.equals(target._id))) {
+        user.following.push(target._id);
+        updatedFollows += 1;
+      }
+      if (!target.followers.some((id) => id.equals(user._id))) {
+        target.followers.push(user._id);
+        await target.save();
+      }
+      if (!user.followers.some((id) => id.equals(target._id))) {
+        user.followers.push(target._id);
+      }
+      if (!target.following.some((id) => id.equals(user._id))) {
+        target.following.push(user._id);
+        await target.save();
+      }
+    }
+
+    // Ensure at least 1 post
+    if (user.posts.length === 0) {
+      const sample = FALLBACK_POSTS[i % FALLBACK_POSTS.length];
+      const likers = others.slice(0, Math.min(2, others.length)).map((u) => u._id);
+      const commenter = others[0];
+      const post = await Post.create({
+        author: user._id,
+        mediaType: "image",
+        media: sample.media,
+        caption: sample.caption,
+        likes: likers,
+        comments: commenter ? [{ author: commenter._id, message: "Looks awesome!" }] : [],
+      });
+      user.posts.push(post._id);
+      addedPosts += 1;
+    }
+
+    // Ensure active story
+    if (!user.story) {
+      const story = await Story.create({
+        author: user._id,
+        mediaType: "image",
+        media: FALLBACK_STORIES[i % FALLBACK_STORIES.length],
+        viewers: others.slice(0, Math.min(2, others.length)).map((u) => u._id),
+      });
+      user.story = story._id;
+      addedStories += 1;
+    }
+
+    // Ensure at least 1 loop
+    if (user.loops.length === 0) {
+      const loopSample = FALLBACK_LOOPS[i % FALLBACK_LOOPS.length];
+      const loop = await Loop.create({
+        author: user._id,
+        media: loopSample.media,
+        caption: loopSample.caption,
+        likes: others.slice(0, Math.min(2, others.length)).map((u) => u._id),
+        comments: others[0] ? [{ author: others[0]._id, message: "Great clip!" }] : [],
+      });
+      user.loops.push(loop._id);
+      addedLoops += 1;
+    }
+
+    await user.save();
+  }
+
+  console.log(
+    `Populated all users: +${updatedFollows} follow links, +${addedPosts} posts, +${addedStories} stories, +${addedLoops} loops.`
+  );
 };
 
 const SAMPLE_EXCHANGES = [
