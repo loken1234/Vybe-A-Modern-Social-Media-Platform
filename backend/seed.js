@@ -6,6 +6,8 @@ import User from "./models/user.model.js";
 import Post from "./models/post.model.js";
 import Story from "./models/story.model.js";
 import Loop from "./models/loop.model.js";
+import Conversation from "./models/conversation.model.js";
+import Message from "./models/message.model.js";
 
 dotenv.config();
 
@@ -68,7 +70,12 @@ const seed = async () => {
 
     const existing = await User.findOne({ userName: "aarav.lens" });
     if (existing) {
-      console.log("Seed data already exists. Skipping duplicate creation.");
+      const existingConvs = await Conversation.countDocuments();
+      if (existingConvs === 0) {
+        await seedConversations();
+      } else {
+        console.log("Seed data already exists. Skipping duplicate creation.");
+      }
       await mongoose.disconnect();
       return;
     }
@@ -254,6 +261,8 @@ const seed = async () => {
       await User.findByIdAndUpdate(loop.author, { $push: { loops: loop._id } });
     }
 
+    await seedConversations();
+
     console.log(
       `Seeded ${users.length} users, ${createdPosts.length} posts, ${createdStories.length} stories, and ${createdLoops.length} loops.`
     );
@@ -262,6 +271,59 @@ const seed = async () => {
     console.error("Seed error:", error);
     process.exit(1);
   }
+};
+
+const seedConversations = async () => {
+  const [aarav, maya, zoya, rohan] = await Promise.all([
+    User.findOne({ userName: "aarav.lens" }),
+    User.findOne({ userName: "maya.creates" }),
+    User.findOne({ userName: "zoya.travels" }),
+    User.findOne({ userName: "rohan.beats" }),
+  ]);
+
+  if (!aarav || !maya || !zoya || !rohan) return;
+
+  const threads = [
+    {
+      participants: [aarav._id, maya._id],
+      items: [
+        { sender: maya._id, receiver: aarav._id, message: "Hey Aarav! Loved your midnight street shot." },
+        { sender: aarav._id, receiver: maya._id, message: "Thanks Maya! How is the new design system coming along?" },
+        { sender: maya._id, receiver: aarav._id, message: "Almost done — shipping the final components tonight!" },
+      ],
+    },
+    {
+      participants: [aarav._id, zoya._id],
+      items: [
+        { sender: zoya._id, receiver: aarav._id, message: "Are you bringing the 35mm to the valley trip?" },
+        {
+          sender: aarav._id,
+          receiver: zoya._id,
+          message: "100%! Packed two rolls of film already.",
+          image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80",
+        },
+      ],
+    },
+    {
+      participants: [aarav._id, rohan._id],
+      items: [
+        { sender: rohan._id, receiver: aarav._id, message: "Sent you the rough mix for your next reel!" },
+        { sender: aarav._id, receiver: rohan._id, message: "Listening right now, the synth groove is fire." },
+      ],
+    },
+  ];
+
+  let msgCount = 0;
+  for (const thread of threads) {
+    const createdMsgs = await Message.insertMany(thread.items);
+    msgCount += createdMsgs.length;
+    await Conversation.create({
+      participants: thread.participants,
+      messages: createdMsgs.map((m) => m._id),
+    });
+  }
+
+  console.log(`Seeded ${threads.length} conversations and ${msgCount} messages.`);
 };
 
 seed();
