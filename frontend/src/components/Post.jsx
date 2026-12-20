@@ -103,8 +103,11 @@ function Post({ post }) {
 
       {/* HEADER */}
       <div className="w-full h-[80px] flex justify-between items-center px-[12px]">
-        <div className="flex items-center gap-[10px] md:gap-[20px]">
-          <div className="w-[40px] h-[40px] md:w-[60px] md:h-[60px] border-2 border-black rounded-full cursor-pointer overflow-hidden">
+        <div
+          className="flex items-center gap-[10px] md:gap-[20px] cursor-pointer"
+          onClick={() => post?.author?.userName && navigate(`/profile/${post.author.userName}`)}
+        >
+          <div className="w-[40px] h-[40px] md:w-[60px] md:h-[60px] border-2 border-black rounded-full overflow-hidden">
             <img
               src={post?.author?.profileImage || dpimage}
               alt="profile"

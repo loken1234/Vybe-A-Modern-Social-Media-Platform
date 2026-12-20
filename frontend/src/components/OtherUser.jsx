@@ -27,7 +27,7 @@ function OtherUser({user}) {
         </div>
 
         {/* Name and Username */}
-        <div>
+        <div className='cursor-pointer' onClick={handleprofile}>
           <div className='text-[18px] text-white font-semibold'>
             {user?.userName || "Username"}
           </div>
