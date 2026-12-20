@@ -224,8 +224,8 @@ const seed = async () => {
       {
         author: zoya._id,
         media:
-          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-        caption: "Weekend escape into the hills — quick 15s cut.",
+          "https://res.cloudinary.com/demo/video/upload/sea_turtle.mp4",
+        caption: "Underwater dive & coastal reef — quick 15s cut.",
         likes: [aarav._id, maya._id, rohan._id],
         comments: [
           { author: aarav._id, message: "Color grading on this is super clean!" },
@@ -234,7 +234,7 @@ const seed = async () => {
       {
         author: aarav._id,
         media:
-          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+          "https://res.cloudinary.com/demo/video/upload/dog.mp4",
         caption: "Golden hour motion test on the new gimbal.",
         likes: [zoya._id, kabir._id],
         comments: [
@@ -244,8 +244,8 @@ const seed = async () => {
       {
         author: rohan._id,
         media:
-          "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-        caption: "Behind the scenes from the live synth jam.",
+          "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+        caption: "Morning macro timelapse before heading to the studio.",
         likes: [maya._id, zoya._id, kabir._id],
         comments: [
           { author: maya._id, message: "Vibes are immaculate ✨" },
@@ -295,15 +295,15 @@ const FALLBACK_STORIES = [
 
 const FALLBACK_LOOPS = [
   {
-    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    media: "https://res.cloudinary.com/demo/video/upload/sea_turtle.mp4",
     caption: "Quick highlight reel from this week.",
   },
   {
-    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    media: "https://res.cloudinary.com/demo/video/upload/dog.mp4",
     caption: "Testing smooth motion shots on the move.",
   },
   {
-    media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    media: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
     caption: "Good energy and weekend vibes.",
   },
 ];
@@ -392,6 +392,26 @@ const ensureAllUsersPopulated = async () => {
 };
 
 const seedVideoPosts = async () => {
+  // Replace any broken sample video URLs already in DB with verified MP4s
+  const replacements = [
+    [
+      "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "https://res.cloudinary.com/demo/video/upload/sea_turtle.mp4",
+    ],
+    [
+      "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "https://res.cloudinary.com/demo/video/upload/dog.mp4",
+    ],
+    [
+      "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    ],
+  ];
+  for (const [oldUrl, newUrl] of replacements) {
+    await Post.updateMany({ media: oldUrl }, { $set: { media: newUrl } });
+    await Loop.updateMany({ media: oldUrl }, { $set: { media: newUrl } });
+  }
+
   const [aarav, zoya, rohan, maya] = await Promise.all([
     User.findOne({ userName: "aarav.lens" }),
     User.findOne({ userName: "zoya.travels" }),
@@ -411,27 +431,27 @@ const seedVideoPosts = async () => {
     {
       author: zoya._id,
       mediaType: "video",
-      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-      caption: "Sunrise drone flight over the coast — full travel film dropping soon!",
+      media: "https://res.cloudinary.com/demo/video/upload/sea_turtle.mp4",
+      caption: "Underwater dive & coastal reef — full travel film dropping soon!",
       likes: [aarav._id, maya._id, rohan._id],
       comments: [
-        { author: aarav._id, message: "Those aerial shots are insane!" },
+        { author: aarav._id, message: "Those underwater shots are insane!" },
         { author: maya._id, message: "Feels like a movie!" },
       ],
     },
     {
       author: rohan._id,
       mediaType: "video",
-      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-      caption: "Late-night studio session — testing new analog synth layers.",
+      media: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      caption: "Morning macro timelapse before heading to the studio.",
       likes: [aarav._id, zoya._id],
-      comments: [{ author: zoya._id, message: "Need this track on repeat!" }],
+      comments: [{ author: zoya._id, message: "So calming!" }],
     },
     {
       author: aarav._id,
       mediaType: "video",
-      media: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-      caption: "Handheld city motion test at dusk.",
+      media: "https://res.cloudinary.com/demo/video/upload/dog.mp4",
+      caption: "Handheld motion test at golden hour.",
       likes: [maya._id, rohan._id],
       comments: [{ author: maya._id, message: "Super smooth tracking!" }],
     },

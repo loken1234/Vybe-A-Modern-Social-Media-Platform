@@ -24,7 +24,7 @@ function VideoPlayer({ media }) {
       const video = videoTag.current;
 
       if (entry.isIntersecting) {
-        video?.play();
+        video?.play()?.catch(() => {});
         setIsPlaying(true);
       } else {
         video?.pause();
@@ -52,6 +52,7 @@ function VideoPlayer({ media }) {
         src={media}
         autoPlay
         loop
+        playsInline
         muted={mute}
         className="h-full w-full object-cover"
         onClick={handleClick}
