@@ -57,12 +57,12 @@ export default function LeftHome() {
         <div className='text-blue-500 font-semibold cursor-pointer' onClick={handleLogOut}>Log Out</div>
       </div>
 
-      <div className="w-full flex flex-col gap-[20px] p-[20px] ">
-        <h1 className="text-[white] tex-[19px]">
+      <div className="w-full flex flex-col gap-[20px] p-[20px] max-h-[calc(100vh-220px)] overflow-y-auto">
+        <h1 className="text-[white] text-[19px]">
           Suggested Users
         </h1>
-        {suggestedUsers && suggestedUsers?.users?.slice(0,3)?.map((user,index)=>{
-         return  <OtherUser key={index} user={user}></OtherUser>
+        {suggestedUsers && suggestedUsers?.users?.map((user, index) => {
+          return <OtherUser key={user._id || index} user={user}></OtherUser>
         })}
       </div>
     </div>
